@@ -1,6 +1,6 @@
 # Retail Price and Demand Lab
 
-Code: `lab.py`. Full output: `output.txt`. Plots: `plot1_inspect.png`, `plot2_residuals.png`.
+Code and full output: `lab.ipynb`. Plots: `plot1_inspect.png`, `plot2_residuals.png`.
 
 ## Task 1: Inspect
 - The data has 80 rows: 5 stores × 4 products × 4 weeks. There are no missing values and no duplicate (week, store, product) rows.
@@ -28,9 +28,9 @@ Both models are fit on weeks 1–3 (60 rows) and tested on week 4 (20 rows). Hol
 - **Influential points:** the highest Cook's distances are 0.065, 0.060 and 0.048, all in promotion weeks. Only two are just above 4/n = 0.05, and none is extreme.
 - **Group-aware validation:** mean RMSE when leaving one store out is A = 10.73 and B = 2.61. When leaving one product out it is A = 10.12 and B = 2.58.
 - **What the sample cannot establish:**
-  - The data covers only 4 weeks of synthetic data.
-  - Price and competitor price move together closely, and promotions come with higher ad spend, so their separate effects are hard to tell apart.
-  - The data is observational: prices were not randomly assigned, so it cannot show the causal effect of a price change.
+    - The data covers only 4 weeks of synthetic data.
+    - Price and competitor price move together closely, and promotions come with higher ad spend, so their separate effects are hard to tell apart.
+    - The data is observational: prices were not randomly assigned, so it cannot show the causal effect of a price change.
 
 ![residuals](plot2_residuals.png)
 

@@ -1,0 +1,29 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Lab 09 Bonus Report</title>
+<style>
+@page { size: A4; margin: 16mm 18mm; }
+body { font-family: "Times New Roman", serif; font-size: 10.5pt; line-height: 1.35; color: #000; }
+h1 { font-size: 14pt; margin: 0 0 4px; }
+h2 { font-size: 11.5pt; margin: 10px 0 3px; border-bottom: 1px solid #999; }
+p, li { margin: 3px 0; text-align: justify; }
+pre { font-family: Menlo, Consolas, monospace; font-size: 8pt; background: #f3f3f3; padding: 5px 7px; white-space: pre-wrap; word-break: break-all; }
+code { font-family: Menlo, Consolas, monospace; font-size: 9pt; }
+</style></head><body>
+<h1>Lab 09 Bonus: breaking a badly chosen group</h1>
+<p><b>Group ID:</b> 23 — <b>Members:</b> 202416714 Pham Chau Long; 202416706 Tran Quang Huy</p>
+
+<h2>Idea of the attack: Pohlig-Hellman</h2>
+<p>The group is ℤ<sub>p</sub><sup>*</sup> of order <i>p</i> − 1, and <i>g</i> generates the whole group. The security of ElGamal depends on the hardness of the discrete logarithm in a group of order <i>N</i>, and this hardness is governed by the <i>largest prime factor</i> of <i>N</i>, not by the size of <i>N</i>. We first factor <i>p</i> − 1 (a 513-bit number) with Pollard's <i>p</i> − 1 method and Pollard's rho, and find that it is smooth:</p>
+<pre>p - 1 = 2 * 2620283 * 4259791 * 5331439 * 5382857 * 6397759 * 6876187 * 7587443 * 9173369
+        * 10435547 * 11486029 * 11742079 * 11953297 * 13167991 * 13593521 * 13655591 * 14565283
+        * 14777429 * 15245551 * 15260827 * 16304017 * 16317919 * 16423859</pre>
+<p>All prime factors <i>q</i> have at most 24 bits. For every <i>q</i><sup>e</sup> ‖ <i>p</i> − 1 we project into the subgroup of order <i>q</i>: <i>g<sub>q</sub> = g</i><sup>(p−1)/q</sup> and <i>h<sub>q</sub> = h</i><sup>(p−1)/q</sup> satisfy <i>h<sub>q</sub> = g<sub>q</sub></i><sup><i>a</i> mod <i>q</i></sup>. This small discrete log is solved by baby-step giant-step in about √<i>q</i> ≤ 2<sup>12</sup> steps (digits in base <i>q</i> are recovered one by one if <i>e</i> &gt; 1). The Chinese remainder theorem then combines the values <i>a</i> mod <i>q</i> into <i>a</i> mod (<i>p</i> − 1), and we check <i>g<sup>a</sup> ≡ h</i>. Finally the receiver's decryption is run: <i>v = u<sup>a</sup></i> mod <i>p</i>, <i>k</i> = SHA256(<i>ū</i> ‖ <i>v̄</i>) with 65-byte big-endian encodings, and the secretbox is opened with the constant nonce. <code>bonus.py</code> (standard library + PyNaCl only) finishes in about 8.5 s:</p>
+<pre>a = 0x5401cd08d6ba4fc09cafd8c74e5a1e6c62bf4391f9f6bdadb1cee506d212ca37430875e476282c35eabe6610427bf624873e019c9288dd80d33032f3fe373fa7
+plaintext: Pohlig and Hellman send their regards: never use a group of smooth order.</pre>
+
+<h2>Why it works for this p</h2>
+<p>The total cost is about Σ<sub>q</sub> √<i>q</i> ≈ 23 · 2<sup>12</sup> group operations (plus factoring <i>p</i> − 1, which is easy because its factors are small), instead of √(<i>p</i> − 1) ≈ 2<sup>256</sup>. A 513-bit prime looks large, but since <i>p</i> − 1 has no large prime factor, the discrete log splits into many tiny independent problems. A safe choice would be a prime-order subgroup of large prime order (e.g. a safe prime <i>p</i> = 2<i>q</i> + 1) and a much larger <i>p</i> (≥ 2048 bits, because of index-calculus attacks on ℤ<sub>p</sub><sup>*</sup>).</p>
+
+<h2>Why it does not work for the elliptic-curve group of Tasks 1–4</h2>
+<p>The group <i>G</i> of edwards25519 has prime order <i>n</i> = 2<sup>252</sup> + 2774…8493. A group of prime order has no non-trivial subgroups, so there is nothing to project into: Pohlig-Hellman reduces the problem to itself, of size <i>n</i>. The best known attack is then a generic one (Pollard rho) costing about √<i>n</i> ≈ 2<sup>126</sup> operations, which is infeasible; and unlike ℤ<sub>p</sub><sup>*</sup>, no index-calculus method is known for such curves. The small cofactor 8 of the full curve would leak only <i>a</i> mod 8 (3 bits, see Q8), and this is prevented by <code>is_valid_element</code>, which rejects every point outside <i>G</i>.</p>
+</body></html>

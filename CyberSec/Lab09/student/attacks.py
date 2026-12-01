@@ -10,7 +10,9 @@ def reuse_attack(ct1: bytes, ct2: bytes, m1: bytes) -> bytes:
     for the same public key and the same b.  The plaintext m1 of ct1 is
     known, and m2 has the same length as m1.  No key is available.
     """
-    raise NotImplementedError("TODO (Task 5.1)")
+    s1: bytes = ct1[48:]
+    s2: bytes = ct2[48:]
+    return bytes(x ^ y ^ z for x, y, z in zip(s1, s2, m1))
 
 
 def double_message(ct: tuple[int, int]) -> tuple[int, int]:
@@ -18,4 +20,5 @@ def double_message(ct: tuple[int, int]) -> tuple[int, int]:
 
     No key is available.
     """
-    raise NotImplementedError("TODO (Task 5.2)")
+    B, c = ct
+    return B, (2 * c) % textbook.P

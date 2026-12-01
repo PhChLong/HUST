@@ -27,7 +27,9 @@ MAC_BYTES = sodium.crypto_secretbox_MACBYTES      # 16
 
 def keygen() -> tuple[bytes, bytes]:
     """Return (pk, sk) with sk = a random and pk = h = g^a."""
-    raise NotImplementedError("TODO (Task 2)")
+    a: bytes = random_exponent()
+    h: bytes = exp_g(a)
+    return h, a
 
 
 def H(u: bytes, v: bytes) -> bytes:
@@ -35,7 +37,7 @@ def H(u: bytes, v: bytes) -> bytes:
 
     Use sodium.crypto_hash_sha256.
     """
-    raise NotImplementedError("TODO (Task 3)")
+    return sodium.crypto_hash_sha256(u + v)
 
 
 def E_s(k: bytes, m: bytes) -> bytes:
@@ -43,7 +45,7 @@ def E_s(k: bytes, m: bytes) -> bytes:
 
     Use sodium.crypto_secretbox_easy with the constant NONCE.
     """
-    raise NotImplementedError("TODO (Task 3)")
+    return sodium.crypto_secretbox_easy(m, NONCE, k)
 
 
 def D_s(k: bytes, c: bytes) -> bytes:
@@ -52,7 +54,10 @@ def D_s(k: bytes, c: bytes) -> bytes:
     Use sodium.crypto_secretbox_open_easy with the constant NONCE.
     Raise ValueError if libsodium rejects c (it raises CryptoError).
     """
-    raise NotImplementedError("TODO (Task 3)")
+    try:
+        return sodium.crypto_secretbox_open_easy(c, NONCE, k)
+    except CryptoError as e:
+        raise ValueError("sym decryp failed") from e
 
 
 def encrypt(pk: bytes, m: bytes, b: bytes | None = None) -> bytes:
@@ -64,7 +69,15 @@ def encrypt(pk: bytes, m: bytes, b: bytes | None = None) -> bytes:
 
     Raise ValueError if pk is not a valid group element.
     """
-    raise NotImplementedError("TODO (Task 3)")
+    if not is_valid_element(pk):
+        raise ValueError("invalid public key")
+    if b is None:
+        b = random_exponent()
+    u: bytes = exp_g(b)
+    v: bytes = exp(pk, b)
+    k: bytes = H(u, v)
+    c: bytes = E_s(k, m)
+    return u + c
 
 
 def decrypt(sk: bytes, ct: bytes) -> bytes:
@@ -73,4 +86,12 @@ def decrypt(sk: bytes, ct: bytes) -> bytes:
     Raise ValueError if ct is too short, if u is not a valid group element,
     or if the symmetric decryption fails.
     """
-    raise NotImplementedError("TODO (Task 4)")
+    if len(ct) < ELEMENT_BYTES + MAC_BYTES:
+        raise ValueError("ciphertext too short")
+    u: bytes = ct[:ELEMENT_BYTES]
+    c: bytes = ct[ELEMENT_BYTES:]
+    if not is_valid_element(u):
+        raise ValueError("invalid u")
+    v: bytes = exp(u, sk)
+    k: bytes = H(u, v)
+    return D_s(k, c)
